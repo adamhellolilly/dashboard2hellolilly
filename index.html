@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelloLilly — Campaign Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f0e0d; --paper: #f5f2ee; --paper2: #ede9e3; --paper3: #e2ddd6;
+    --rule: #d4cec6; --accent: #c85a2a; --accent2: #2a6ec8;
+    --green: #1e7a4a; --red: #b02020; --muted: #8a837a;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: var(--font-mono); font-size: 13px; min-height: 100vh; }
+
+  .masthead { border-bottom: 2px solid var(--ink); padding: 20px 32px 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .masthead h1 { font-family: var(--font-serif); font-size: 36px; font-weight: 400; letter-spacing: -1px; line-height: 1; }
+  .masthead h1 em { font-style: italic; color: var(--accent); }
+  .masthead .tagline { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: .08em; text-transform: uppercase; }
+  .masthead-right { text-align: right; font-size: 11px; color: var(--muted); line-height: 1.9; }
+  .masthead-right strong { color: var(--ink); }
+
+  .summary-strip { border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4,1fr); background: var(--paper2); }
+  .sc { padding: 14px 24px; border-right: 1px solid var(--rule); }
+  .sc:last-child { border-right: none; }
+  .sc-label { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 5px; }
+  .sc-val { font-family: var(--font-serif); font-size: 28px; letter-spacing: -1px; }
+  .sc-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .controls { padding: 12px 32px; border-bottom: 1px solid var(--rule); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .controls label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
+  .controls input { background: var(--paper2); border: 1px solid var(--rule); padding: 6px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); outline: none; width: 200px; }
+  .controls input:focus { border-color: var(--accent); }
+  .fbtn { background: var(--paper2); border: 1px solid var(--rule); padding: 6px 14px; font-family: var(--font-mono); font-size: 11px; cursor: pointer; color: var(--muted); transition: all .15s; }
+  .fbtn:hover, .fbtn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .refresh-btn { background: var(--accent2); border: none; color: white; font-family: var(--font-mono); font-size: 11px; padding: 6px 16px; cursor: pointer; margin-left: auto; transition: opacity .15s; }
+  .refresh-btn:hover { opacity: .85; }
+  .refresh-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .status-bar { padding: 8px 32px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); background: var(--paper); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.err { background: var(--red); }
+  .dot.loading { background: #c88a1a; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  .table-wrap { padding: 0 32px 48px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+
+  thead th {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--ink);
+    white-space: nowrap; cursor: pointer; user-select: none;
+    background: var(--paper); position: sticky; top: 0;
+  }
+  thead th:hover { color: var(--ink); }
+  thead th.sort-asc::after { content: ' ↑'; color: var(--accent); }
+  thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+  /* Right-align everything after col 2 */
+  thead th:not(:first-child):not(:nth-child(2)) { text-align: right; }
+
+  tbody tr { border-bottom: 1px solid var(--rule); transition: background .1s; }
+  tbody tr:hover { background: var(--paper2); }
+  tbody td { padding: 13px 12px; vertical-align: middle; }
+  tbody td:not(:first-child):not(:nth-child(2)) { text-align: right; font-family: var(--font-mono); font-size: 12px; color: #3a3a3a; }
+
+  .client-name { font-family: var(--font-serif); font-size: 16px; font-weight: 400; }
+  .type-pill { display: inline-block; font-size: 9px; padding: 2px 6px; background: var(--paper3); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; }
+  .type-monthly { background: #fdf0e8; color: var(--accent); }
+  .camp-name { font-size: 11px; color: var(--muted); margin-top: 1px; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .active-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 5px var(--green); margin-right: 6px; vertical-align: middle; }
+
+  .spend-val { font-size: 14px; font-family: var(--font-serif); }
+  .spend-bar-track { width: 80px; height: 3px; background: var(--paper3); margin-top: 4px; display: inline-block; }
+  .spend-bar-fill { height: 100%; background: var(--accent2); }
+  .spend-bar-fill.over { background: var(--accent); }
+
+  .diff-pos { color: var(--green); }
+  .diff-neg { color: var(--red); }
+
+  .na { color: var(--muted); font-size: 11px; }
+  .badge-nobudget { font-size: 9px; padding: 2px 6px; border: 1px solid var(--rule); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .shimmer { background: var(--paper3); border-radius: 3px; display: inline-block; height: 14px; width: 60px; animation: sh 1.2s ease-in-out infinite; }
+  @keyframes sh{0%,100%{opacity:.4}50%{opacity:.9}}
+
+  .empty-row td { padding: 48px; text-align: center; color: var(--muted); font-style: italic; }
+  .footer { padding: 14px 32px; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div>
+    <h1>Campaign <em>Dashboard</em></h1>
+    <div class="tagline">HelloLilly Reach · Aktiva kampanjer · Facebook vs Airtable</div>
+  </div>
+  <div class="masthead-right">
+    <div>Konto: <strong>act_558307938472540</strong></div>
+    <div>Period: <strong id="period-label">—</strong></div>
+    <div>Uppdaterad: <strong id="updated-time">—</strong></div>
+  </div>
+</div>
+
+<div class="summary-strip">
+  <div class="sc"><div class="sc-label">Aktiva kampanjer</div><div class="sc-val" id="s-count">—</div><div class="sc-sub">med aktiv leverans</div></div>
+  <div class="sc"><div class="sc-label">Total budget</div><div class="sc-val" id="s-budget">—</div><div class="sc-sub">SEK från Airtable</div></div>
+  <div class="sc"><div class="sc-label">Total spend</div><div class="sc-val" id="s-spend">—</div><div class="sc-sub">SEK från Facebook</div></div>
+  <div class="sc"><div class="sc-label">Kvar av budget</div><div class="sc-val" id="s-diff">—</div><div class="sc-sub">Budget minus spend</div></div>
+</div>
+
+<div class="controls">
+  <label>Sök</label>
+  <input type="text" id="search" placeholder="Klient eller kampanjnamn…" oninput="renderTable()">
+  <div style="margin-left:4px">
+    <label>Period</label>
+    <button class="fbtn active" data-preset="this_month" onclick="setPreset(this)">Denna månad</button>
+    <button class="fbtn" data-preset="last_7d" onclick="setPreset(this)">7 dagar</button>
+    <button class="fbtn" data-preset="last_30d" onclick="setPreset(this)">30 dagar</button>
+  </div>
+  <button class="refresh-btn" id="rbtn" onclick="loadData()">↻ Uppdatera</button>
+</div>
+
+<div class="status-bar">
+  <div class="dot loading" id="sdot"></div>
+  <span id="stxt">Hämtar data…</span>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th onclick="sortBy('client')">Klient</th>
+        <th onclick="sortBy('fbCampaign')">Facebook-kampanj</th>
+        <th onclick="sortBy('budget')">Budget (SEK)</th>
+        <th onclick="sortBy('spend')" class="sort-desc">Spend (SEK)</th>
+        <th onclick="sortBy('diff')">Kvar av budget</th>
+        <th onclick="sortBy('impressions')">Impressions</th>
+        <th onclick="sortBy('reach')">Reach</th>
+        <th onclick="sortBy('cpm')">CPM</th>
+        <th onclick="sortBy('clicks')">Clicks</th>
+        <th onclick="sortBy('cpc')">CPC</th>
+        <th onclick="sortBy('ctr')">CTR</th>
+        <th onclick="sortBy('leads')">Leads</th>
+        <th onclick="sortBy('cost_per_lead')">Cost/Lead</th>
+        <th onclick="sortBy('frequency')">Freq.</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"><tr class="empty-row"><td colspan="14">Laddar kampanjer…</td></tr></tbody>
+  </table>
+</div>
+
+<div class="footer">
+  <span>HelloLilly Reach · Aktiva kampanjer</span>
+  <span>Facebook Marketing API + Airtable Leveransstöd · Kampanjer</span>
+</div>
+
+<script>
+// ── AIRTABLE BUDGETS ─────────────────────────────────────────────────────────
+const BUDGETS = [
+  { client: "Astar",               budget: 10000, type: "monthly" },
+  { client: "Creando",             budget: 6000,  type: "monthly" },
+  { client: "FEI Undertaksmontör", budget: 15000, type: "oneoff"  },
+  { client: "ROM omställning B2b", budget: 5000,  type: "oneoff"  },
+  { client: "Outplacement B2B",    budget: 5000,  type: "oneoff"  },
+];
+
+function norm(s) {
+  return s.toLowerCase().replace(/[–—-]/g,' ').replace(/[åä]/g,'a').replace(/ö/g,'o').replace(/\s+/g,' ').trim();
+}
+function fbClientName(name) { return name.includes('|') ? name.split('|')[0].trim() : name; }
+
+function matchBudget(fbName) {
+  const fbCl = norm(fbClientName(fbName));
+  let best = null, bestScore = 0;
+  for (const b of BUDGETS) {
+    const bn = norm(b.client);
+    let s = 0;
+    if (fbCl === bn) s = 4;
+    else if (fbCl.includes(bn) || bn.includes(fbCl)) s = 3;
+    else {
+      const aw = bn.split(' ').filter(w=>w.length>3);
+      const fw = norm(fbName).split(' ').filter(w=>w.length>3);
+      const c = aw.filter(w=>fw.some(f=>f.includes(w)||w.includes(f)));
+      s = c.length >= 2 ? c.length : c.length === 1 ? 1 : 0;
+    }
+    if (s > bestScore) { bestScore = s; best = b; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let allData = [];
+let sortKey = 'spend', sortDir = 'desc';
+let preset = 'this_month';
+
+function setPreset(btn) {
+  preset = btn.dataset.preset;
+  document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  loadData();
+}
+function sortBy(k) {
+  sortDir = sortKey===k ? (sortDir==='asc'?'desc':'asc') : 'desc';
+  sortKey = k; renderTable();
+}
+
+// ── LOAD DATA ────────────────────────────────────────────────────────────────
+async function loadData() {
+  const btn = document.getElementById('rbtn');
+  const dot = document.getElementById('sdot');
+  const stxt = document.getElementById('stxt');
+  btn.disabled = true; btn.textContent = '↻ Laddar…';
+  dot.className = 'dot loading'; stxt.textContent = 'Hämtar aktiva kampanjer från Facebook…';
+
+  try {
+    const res = await fetch(`/api/campaigns?preset=${preset}`);
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error||'API error'); }
+    const json = await res.json();
+
+    allData = json.campaigns.map(c => {
+      const at  = matchBudget(c.name);
+      const budget = at ? at.budget : null;
+      const diff   = budget != null ? budget - c.spend : null;
+      return {
+        client:       at ? at.client : fbClientName(c.name),
+        type:         at ? at.type : null,
+        fbCampaign:   c.name,
+        budget, diff,
+        spend:        c.spend,
+        impressions:  c.impressions,
+        reach:        c.reach,
+        cpm:          c.cpm,
+        clicks:       c.clicks || null,
+        cpc:          c.cpc || null,
+        ctr:          c.ctr || null,
+        leads:        c.leads || null,
+        cost_per_lead: c.cost_per_lead || null,
+        frequency:    c.frequency,
+      };
+    });
+
+    // Update period label
+    const labels = { this_month:'Denna månad', last_7d:'Senaste 7 dagarna', last_30d:'Senaste 30 dagarna' };
+    document.getElementById('period-label').textContent = labels[preset] || preset;
+    document.getElementById('updated-time').textContent = new Date().toLocaleTimeString('sv-SE');
+
+    dot.className = 'dot ok';
+    stxt.textContent = `Aktiv · ${allData.length} kampanjer · Uppdaterad ${new Date().toLocaleTimeString('sv-SE')}`;
+    renderTable();
+
+  } catch(e) {
+    dot.className = 'dot err';
+    stxt.textContent = 'Fel: ' + e.message;
+  }
+  btn.disabled = false; btn.textContent = '↻ Uppdatera';
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function sek(n)  { if(n==null) return '<span class="na">—</span>'; return 'kr '+Math.round(n).toLocaleString('sv-SE'); }
+function sekRaw(n) { if(n==null) return null; return Math.round(n); }
+function fmt(n)  { if(n==null||n===0) return '<span class="na">—</span>'; if(n>=1000000) return (n/1000000).toFixed(1)+'M'; if(n>=1000) return (n/1000).toFixed(1)+'K'; return n.toLocaleString('sv-SE'); }
+function fmtF(n, dec=2) { if(n==null||n===0) return '<span class="na">—</span>'; return n.toFixed(dec); }
+
+function renderTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let rows = allData.filter(r => {
+    if (q && !r.client.toLowerCase().includes(q) && !r.fbCampaign.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (va==null) va = sortDir==='asc' ? Infinity : -Infinity;
+    if (vb==null) vb = sortDir==='asc' ? Infinity : -Infinity;
+    if (typeof va==='string') return sortDir==='asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortDir==='asc' ? va-vb : vb-va;
+  });
+
+  // Summary
+  const totalBudget = allData.reduce((s,r)=>s+(r.budget||0),0);
+  const totalSpend  = allData.reduce((s,r)=>s+(r.spend||0),0);
+  const totalDiff   = totalBudget - totalSpend;
+  document.getElementById('s-count').textContent  = allData.length;
+  document.getElementById('s-budget').textContent = totalBudget ? 'kr '+(totalBudget/1000).toFixed(0)+'K' : '—';
+  document.getElementById('s-spend').textContent  = totalSpend  ? 'kr '+(totalSpend/1000).toFixed(0)+'K'  : '—';
+  const diffEl = document.getElementById('s-diff');
+  diffEl.textContent = totalBudget ? 'kr '+Math.round(Math.abs(totalDiff)).toLocaleString('sv-SE') : '—';
+  diffEl.style.color = totalDiff >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // Sort headers
+  document.querySelectorAll('thead th').forEach(th=>th.classList.remove('sort-asc','sort-desc'));
+  const keys = ['client','fbCampaign','budget','spend','diff','impressions','reach','cpm','clicks','cpc','ctr','leads','cost_per_lead','frequency'];
+  const idx = keys.indexOf(sortKey);
+  if (idx>=0) { const ths=document.querySelectorAll('thead th'); if(ths[idx]) ths[idx].classList.add(sortDir==='asc'?'sort-asc':'sort-desc'); }
+
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) { tbody.innerHTML='<tr class="empty-row"><td colspan="14">Inga kampanjer matchar sökningen</td></tr>'; return; }
+
+  tbody.innerHTML = rows.map(r => {
+    const pct  = r.budget && r.spend ? Math.min(r.spend/r.budget*100,100) : 0;
+    const over = r.budget && r.spend > r.budget;
+    const bar  = r.budget ? `<div class="spend-bar-track"><div class="spend-bar-fill${over?' over':''}" style="width:${pct}%"></div></div>` : '';
+    const diffCell = r.diff!=null ? `<span class="${r.diff>=0?'diff-pos':'diff-neg'}">${r.diff>=0?'+':''}kr ${Math.round(Math.abs(r.diff)).toLocaleString('sv-SE')}</span>` : '—';
+    const typePill = r.type==='monthly' ? `<div class="type-pill type-monthly">Löpande</div>` : r.type==='oneoff' ? `<div class="type-pill">Engång</div>` : '';
+    const budgetCell = r.budget ? `kr ${r.budget.toLocaleString('sv-SE')}` : `<span class="badge-nobudget">Saknas</span>`;
+
+    return `<tr>
+      <td><div class="client-name"><span class="active-dot"></span>${r.client}</div>${typePill}</td>
+      <td><div class="camp-name" title="${r.fbCampaign}">${r.fbCampaign}</div></td>
+      <td>${budgetCell}</td>
+      <td><div class="spend-val">kr ${Math.round(r.spend).toLocaleString('sv-SE')}</div>${bar}</td>
+      <td>${diffCell}</td>
+      <td>${fmt(r.impressions)}</td>
+      <td>${fmt(r.reach)}</td>
+      <td>${r.cpm ? 'kr '+r.cpm.toFixed(2) : '<span class="na">—</span>'}</td>
+      <td>${fmt(r.clicks)}</td>
+      <td>${r.cpc ? 'kr '+r.cpc.toFixed(2) : '<span class="na">—</span>'}</td>
+      <td>${r.ctr ? r.ctr.toFixed(2)+'%' : '<span class="na">—</span>'}</td>
+      <td>${fmt(r.leads)}</td>
+      <td>${r.cost_per_lead ? 'kr '+Math.round(r.cost_per_lead).toLocaleString('sv-SE') : '<span class="na">—</span>'}</td>
+      <td>${r.frequency ? r.frequency.toFixed(2)+'x' : '<span class="na">—</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "hellolilly-dashboard",
+  "version": "1.0.0",
+  "description": "HelloLilly Reach — Marketing Performance Dashboard",
+  "engines": { "node": "24.x" }
+}
